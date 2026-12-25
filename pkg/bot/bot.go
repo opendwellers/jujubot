@@ -131,11 +131,14 @@ func (b *Bot) setupDebuggingChannel() {
 	zap.S().Info("Created debugging channel " + b.config.ChannelLogName)
 }
 
+// ReadinessFile is created once the bot is connected; `jujubot healthcheck` checks it.
+const ReadinessFile = "/tmp/ready"
+
 // createReadinessFile creates the readiness probe file
 func (b *Bot) createReadinessFile() error {
-	f, err := os.Create("/tmp/ready")
+	f, err := os.Create(ReadinessFile)
 	if err != nil {
-		zap.S().Error("Failed to create /tmp/ready", zap.Error(err))
+		zap.S().Error("Failed to create "+ReadinessFile, zap.Error(err))
 		return err
 	}
 	return f.Close()

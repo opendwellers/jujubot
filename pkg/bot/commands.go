@@ -11,6 +11,7 @@ import (
 	"github.com/gojp/kana"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/opendwellers/jujubot/pkg/commands"
+	"github.com/opendwellers/jujubot/pkg/version"
 )
 
 // handleNamedCommands processes commands that start with @botname
@@ -26,6 +27,7 @@ func (b *Bot) handleNamedCommands(post *model.Post, replyToId string) bool {
 
 	// Try each command handler
 	handlers := []func(post *model.Post, replyToId, command string, is420 bool) bool{
+		b.handleVersionCommand,
 		b.handleInsultCommands,
 		b.handleThanksCommand,
 		b.handleQuestionCommand,
@@ -75,6 +77,15 @@ func (b *Bot) handleQuestionCommand(post *model.Post, replyToId, command string,
 	if matched, _ := regexp.MatchString(globalRegexOptions+`^est-ce qu.*$`, command); matched {
 		choices := []string{"maybe", "??", "yess", "no", "rolf oui", "omgggg no"}
 		b.createReply(post.ChannelId, randomChoice(choices), replyToId, post.UserId)
+		return true
+	}
+	return false
+}
+
+// handleVersionCommand replies with the running build version ("@jujubot version")
+func (b *Bot) handleVersionCommand(post *model.Post, replyToId, command string, _ bool) bool {
+	if matched, _ := regexp.MatchString(globalRegexOptions+`^version\??$`, command); matched {
+		b.createReply(post.ChannelId, "jujubot "+version.String(), replyToId, post.UserId)
 		return true
 	}
 	return false

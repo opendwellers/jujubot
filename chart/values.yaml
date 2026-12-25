@@ -6,10 +6,12 @@ replicaCount: 1
 
 image:
   repository: gravufo/jujubot
-  pullPolicy: Always
-  # Overrides the image tag whose default is the chart appVersion.
-  tag: latest
+  pullPolicy: IfNotPresent
+  # Overrides the image tag. Empty = the chart's appVersion, so chart X.Y.Z
+  # deploys image X.Y.Z (both set by the release workflow).
+  tag: ""
 
+# Time zones are embedded in the binary (time/tzdata); no hostPath needed.
 timezone: "America/Montreal"
 
 configMap:
@@ -26,16 +28,20 @@ fullnameOverride: ""
 
 podAnnotations: {}
 
-podSecurityContext: {}
-  # fsGroup: 2000
+# Meets Pod Security "restricted".
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532   # distroless `nonroot`
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
 
 securityContext:
+  allowPrivilegeEscalation: false
   capabilities:
     drop:
     - ALL
   readOnlyRootFilesystem: true
-  runAsNonRoot: true
-  runAsUser: 1000
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
