@@ -43,7 +43,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: next
-        uses: cycjimmy/semantic-release-action@v4
+        uses: cycjimmy/semantic-release-action@v8
         with:
           dry_run: true
           # The action bundles semantic-release 24 (changelog writer v8);
@@ -115,7 +115,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: release
-        uses: cycjimmy/semantic-release-action@v4
+        uses: cycjimmy/semantic-release-action@v8
         with:
           # The action bundles semantic-release 24 (changelog writer v8);
           # preset v9+ needs writer v9. Bump both together.
