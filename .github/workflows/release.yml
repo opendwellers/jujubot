@@ -46,7 +46,10 @@ jobs:
         uses: cycjimmy/semantic-release-action@v4
         with:
           dry_run: true
-          extra_plugins: conventional-changelog-conventionalcommits
+          # The action bundles semantic-release 24 (changelog writer v8);
+          # preset v9+ needs writer v9. Bump both together.
+          semantic_version: 24
+          extra_plugins: conventional-changelog-conventionalcommits@8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -113,7 +116,10 @@ jobs:
       - id: release
         uses: cycjimmy/semantic-release-action@v4
         with:
-          extra_plugins: conventional-changelog-conventionalcommits
+          # The action bundles semantic-release 24 (changelog writer v8);
+          # preset v9+ needs writer v9. Bump both together.
+          semantic_version: 24
+          extra_plugins: conventional-changelog-conventionalcommits@8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Same version as built
