@@ -5,7 +5,7 @@
 replicaCount: 1
 
 image:
-  repository: gravufo/jujubot
+  repository: ghcr.io/opendwellers/jujubot
   pullPolicy: IfNotPresent
   # Overrides the image tag. Empty = the chart's appVersion, so chart X.Y.Z
   # deploys image X.Y.Z (both set by the release workflow).

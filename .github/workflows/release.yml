@@ -7,7 +7,7 @@ name: Release
 #
 # One version for everything:
 #   - git tag vX.Y.Z + GitHub Release (notes generated from the commits)
-#   - image  docker.io/gravufo/jujubot:X.Y.Z (+ X.Y, X)
+#   - image  ghcr.io/<owner>/jujubot:X.Y.Z (+ X.Y, X)
 #   - chart  oci://ghcr.io/<owner>/charts/jujubot:X.Y.Z with appVersion X.Y.Z,
 #            so the chart deploys exactly its own image
 #
@@ -68,15 +68,16 @@ jobs:
     needs: [version, test]
     runs-on: ubuntu-latest
     env:
-      IMAGE: gravufo/jujubot
+      IMAGE: ghcr.io/${{ github.repository }}
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       # No `latest`: the old cluster runs `latest` with a probe that needs `cat`,
       # which the distroless image doesn't have. Pin versions instead.
       - uses: docker/build-push-action@v6
