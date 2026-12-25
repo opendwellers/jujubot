@@ -1,0 +1,123 @@
+name: Release
+
+# Every push to master is a release, if it contains a releasable commit
+# (Conventional Commits, see .releaserc.json):
+#   fix:            → patch     feat:  → minor     feat!: / BREAKING CHANGE: → major
+#   chore/docs/ci/refactor/test only → no release
+#
+# One version for everything:
+#   - git tag vX.Y.Z + GitHub Release (notes generated from the commits)
+#   - image  docker.io/gravufo/jujubot:X.Y.Z (+ X.Y, X)
+#   - chart  oci://ghcr.io/<owner>/charts/jujubot:X.Y.Z with appVersion X.Y.Z,
+#            so the chart deploys exactly its own image
+#
+# The tag/Release is created last, so a failed build never leaves a release
+# without artifacts; re-running the workflow retries the same version.
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+  issues: read
+  pull-requests: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.next.outputs.new_release_published }}
+      version: ${{ steps.next.outputs.new_release_version }}
+      major: ${{ steps.next.outputs.new_release_major_version }}
+      minor: ${{ steps.next.outputs.new_release_minor_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: next
+        uses: cycjimmy/semantic-release-action@v4
+        with:
+          dry_run: true
+          extra_plugins: conventional-changelog-conventionalcommits
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test:
+    needs: version
+    if: needs.version.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: make test
+
+  image:
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: gravufo/jujubot
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # No `latest`: the old cluster runs `latest` with a probe that needs `cat`,
+      # which the distroless image doesn't have. Pin versions instead.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            COMMIT=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.IMAGE }}:${{ needs.version.outputs.major }}.${{ needs.version.outputs.minor }}
+            ${{ env.IMAGE }}:${{ needs.version.outputs.major }}
+
+  chart:
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint chart
+      - run: helm package chart --version "$VERSION" --app-version "$VERSION" --destination dist
+      - name: Push to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "dist/jujubot-${VERSION}.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"
+
+  release:
+    needs: [version, chart]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: release
+        uses: cycjimmy/semantic-release-action@v4
+        with:
+          extra_plugins: conventional-changelog-conventionalcommits
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Same version as built
+        if: steps.release.outputs.new_release_version != needs.version.outputs.version
+        run: |
+          echo "::error::released ${{ steps.release.outputs.new_release_version }} but built ${{ needs.version.outputs.version }}"
+          exit 1
