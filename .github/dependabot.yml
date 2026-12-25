@@ -1,14 +1,14 @@
 version: 2
 updates:
-  # Maintain dependencies for GitHub Actions
+  # Every Dependabot PR is a `fix(...)` commit, so merging it produces a patch
+  # release (see .github/workflows/release.yml).
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "chore(ci)"
+      prefix: "fix(ci)"
 
-  # Go modules: `fix(deps)` so a merged bump produces a patch release (new image + chart)
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
