@@ -34,7 +34,7 @@ is released automatically by [semantic-release](https://semantic-release.gitbook
 A release publishes, all with the same version `X.Y.Z`:
 
 - git tag `vX.Y.Z` and a GitHub Release with generated notes
-- image `gravufo/jujubot:X.Y.Z` (also `X.Y` and `X`)
+- image `ghcr.io/opendwellers/jujubot:X.Y.Z` (also `X.Y` and `X`)
 - Helm chart `oci://ghcr.io/opendwellers/charts/jujubot` version `X.Y.Z`, which deploys image `X.Y.Z`
 
 ```
