@@ -99,7 +99,7 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - run: helm lint chart
       - run: helm package chart --version "$VERSION" --app-version "$VERSION" --destination dist
       - name: Push to GHCR
